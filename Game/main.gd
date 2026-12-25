@@ -26,6 +26,12 @@ var markers=[]
 var panels=[]
 var outlets=[]
 var gate
+# Only in sectors with a teleporter.
+var tele=null
+var tele_model={}
+var dynamite=null
+var has_dynamite=false
+var barrels=[]
 var panel_no=0
 var health=100
 var yaw=0.0
@@ -166,8 +172,9 @@ func start_stage(index):
 	make_grid()
 	for p in sector.panels:
 		panels.append(art.terminal(arena,Vector3(p[0],0,p[1])))
-	for s in [-1,1]:
-		outlets.append(art.outlet(arena,Vector3(10.8*s,0,0)))
+	for p in sector.get("outlets",[[-10.8,0],[10.8,0]]):
+		outlets.append(art.outlet(arena,Vector3(p[0],0,p[1])))
+	setup_teleporter()
 	player=body_at(SPAWN,0.34,1.91,2)
 	rig=art.human(player)
 	if stage==0: art.flashlight(rig.arms)
@@ -199,6 +206,53 @@ func start_stage(index):
 	update_camera(1.0)
 	tell(sector.hint,6.5)
 
+func setup_teleporter():
+	tele=null
+	dynamite=null
+	has_dynamite=false
+	barrels.clear()
+	if not sector.has("teleporter"): return
+	tele=preload("res://teleporter.gd").new()
+	tele.setup(sector.kinds,9.0,3)
+	tele_model=art.teleporter(arena,Vector3(sector.teleporter[0],0,sector.teleporter[1]))
+	dynamite=art.dynamite(arena,Vector3(sector.dynamite[0],0,sector.dynamite[1]))
+	for b in sector.barrels: barrels.append(art.barrel(arena,Vector3(b[0],0,b[1])))
+
+# What the player must do about the teleporter now. Empty when there is nothing left to do.
+func tele_task():
+	if tele==null or tele.state=="destroyed": return ""
+	if tele.state=="planted": return "run"
+	return "plant" if has_dynamite else "find"
+
+func update_teleporter(dt):
+	if tele==null: return
+	var living=enemies.filter(func(e): return e.from_teleporter).size()
+	match tele.tick(dt,living):
+		"spawn":
+			var e=spawn(tele.next_kind(),tele_model.base.position)
+			e.from_teleporter=true
+			pulse(tele_model.base.position,1.6,0.4,"5CFF78")
+			sfx.play("echo",-10)
+		"explode":
+			tele_model.live.hide()
+			blast(tele_model.base.position)
+			if state=="play": tell("Teleporter destroyed.   /   Finish the rest.",3.0)
+			check_gate()
+
+# Hurts everything in range that is not behind a wall, including the player.
+func blast(pos):
+	art.explosion(arena,pos)
+	sfx.play("boom",0.0)
+	kick=1.0
+	for e in enemies.duplicate():
+		if open_line(pos,e.b.position): strike(e,tele.blast_damage(pos.distance_to(e.b.position)))
+	if open_line(pos,player.position):
+		var power=tele.blast_damage(pos.distance_to(player.position))
+		if power>0: damage(power)
+
+func open_line(a,b):
+	return ray(a+Vector3.UP*1.3,b+Vector3.UP*1.3,1).is_empty()
+
 func body_at(pos,radius,height,layer):
 	var b=CharacterBody3D.new()
 	b.collision_layer=layer
@@ -221,10 +275,17 @@ func make_grid():
 	grid.update()
 	for z in range(-15,16):
 		for x in range(-11,12):
-			for v in sector.cover:
+			for v in obstacles():
 				if absf(x-v[0])<v[2]*0.5+0.97 and absf(z-v[1])<v[3]*0.5+0.97:
 					grid.set_point_solid(Vector2i(x,z),true)
 					break
+
+# Everything enemies must walk around, as [center x, center z, width, depth].
+func obstacles():
+	var list=sector.cover+sector.get("walls",[])
+	for c in sector.get("crates",[]): list.append([c[0],c[1],1.3,0.8])
+	for b in sector.get("barrels",[]): list.append([b[0],b[1],0.56,0.56])
+	return list
 
 func grid_point(pos):
 	var p=Vector2i(clampi(roundi(pos.x),-11,11),clampi(roundi(pos.z),-15,15))
@@ -249,22 +310,31 @@ func spawn(kind,pos):
 	var stats=Data.SPECIES[kind]
 	var scale_factor=stats[4]
 	var b=body_at(pos,0.52*scale_factor,1.52*scale_factor,4)
+	# Aliens pass through each other, so one standing still cannot plug a corridor.
+	b.collision_mask=1|2
 	var mount=art.point(b)
 	mount.scale=Vector3.ONE*scale_factor
 	var skin=art.alien(mount,kind)
 	var e={"kind":kind,"b":b,"skin":skin,"hp":stats[1],"hp_max":stats[1],"cd":1.1,
 		"lure":0.0,"bait":pos,"stun":0.0,"wind":0.0,"wake":0.40,
-		"next":pos,"repath":0.0,"phase":false,"flash":0.0}
+		"next":pos,"repath":0.0,"phase":false,"flash":0.0,"from_teleporter":false}
 	enemies.append(e)
 	b.set_meta("species",kind)
 	return e
 
 func objective():
+	match tele_task():
+		"find": return "Find the dynamite"
+		"plant": return "Plant it on the teleporter"
+		"run": return "Get clear!     %.1f" % tele.fuse
 	if panel_no<panels.size(): return sector.verb+"   %d / %d" % [panel_no,panels.size()]
 	if not enemies.is_empty(): return "Clear remaining contacts   /   %02d" % enemies.size()
 	return "Return to the surface" if stage==5 else "Reach the north exit"
 
 func target_pos():
+	match tele_task():
+		"find": return dynamite.position
+		"plant","run": return tele_model.base.position
 	if panel_no<panels.size(): return panels[panel_no].position
 	if not enemies.is_empty():
 		var nearest=enemies[0].b.position
@@ -274,11 +344,26 @@ func target_pos():
 	return EXIT
 
 func can_use():
+	if tele_task()=="run": return false
+	if tele_task()!="": return player.position.distance_to(target_pos())<2.25
 	return (panel_no<panels.size() or enemies.is_empty()) and player.position.distance_to(target_pos())<2.25
 
 func use():
 	if not can_use():
 		tell("Follow the diamond. Approach within 2 m and press E.")
+		return
+	if tele_task()=="find":
+		has_dynamite=true
+		dynamite.hide()
+		sfx.play("switch")
+		tell("Dynamite found.   /   Get back to the teleporter.",3.0)
+		return
+	if tele_task()=="plant":
+		tele.plant()
+		var charge=art.dynamite(tele_model.live,Vector3(0,0.15,1.1))
+		charge.scale=Vector3.ONE*1.3
+		sfx.play("alarm")
+		tell("Charge set.   /   RUN.",2.5)
 		return
 	if panel_no<panels.size():
 		panels[panel_no].hide()
@@ -301,7 +386,7 @@ func use():
 		save_progress()
 
 func check_gate():
-	if panel_no>=panels.size() and enemies.is_empty():
+	if panel_no>=panels.size() and enemies.is_empty() and tele_task()=="":
 		gate.show()
 		for m in markers: m.obj.queue_free()
 		markers.clear()
@@ -335,6 +420,7 @@ func step(dt):
 	update_camera(dt)
 	if echo.tick(dt): emit_echo()
 	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT): fire()
+	update_teleporter(dt)
 	for e in enemies.duplicate():
 		if state!="play": return
 		think(e,dt)
@@ -435,6 +521,12 @@ func fire():
 	var impact=start+direct*minf(stats[4],start.distance_to(to))
 	if not result.is_empty():
 		impact=result.position
+		if result.collider in barrels:
+			barrels.erase(result.collider)
+			var at=result.collider.position
+			result.collider.free()
+			blast(Vector3(at.x,0,at.z))
+			result={"collider":null}
 		for e in enemies:
 			if e.b==result.collider:
 				var distance=start.distance_to(impact)
@@ -510,6 +602,15 @@ func damage(power):
 	sfx.play("hurt")
 	if health==0: set_mode("dead")
 
+# A sideways nudge away from aliens that are too close, so groups do not merge into one.
+func push_apart(e):
+	var push=Vector3.ZERO
+	for other in enemies:
+		var gap=e.b.position-other.b.position
+		var distance=gap.length()
+		if other!=e and distance<1.1 and distance>0.01: push+=gap/distance*(1.1-distance)*0.7
+	return push
+
 func think(e,dt):
 	var b=e.b
 	var kind=e.kind
@@ -566,7 +667,7 @@ func think(e,dt):
 	dir.y=0
 	if dir.length_squared()<0.001: return
 	b.rotation.y=lerp_angle(b.rotation.y,atan2(-dir.x,-dir.z),minf(1.0,dt*10))
-	b.velocity=dir.normalized()*info[2]*(1.58 if e.phase or is_lured else 1.0)
+	b.velocity=(dir.normalized()+push_apart(e)).limit_length(1.0)*info[2]*(1.58 if e.phase or is_lured else 1.0)
 	b.move_and_slide()
 	b.position.y=0
 	art.animate(skin.anim,"Walk",b.velocity.length()*0.55/info[4])

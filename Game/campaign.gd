@@ -4,13 +4,25 @@ extends RefCounted
 # Cover is [center x, center z, width, depth]. The north door is at (0,-16).
 const SECTORS = [
 	{
-		"title":"North Gate", "tool":"Service pistol", "accent":"EFA660",
-		"intro":["A distress call brings Nila Vora to Khar-7, a listening station beneath the salt flats of Kutch.",
-			"She keys the radio. Two clicks. “Rescue at the north gate.” A drain repeats her words, clicks and all.",
-			"IMRAN    /    Twelve of us are alive below you. Please, get that lift moving."],
-		"verb":"Restore the lift fuse", "hint":"Gunshots echo at a blue outlet after two seconds. Distant hunters follow the sound.",
-		"cover":[[-6,5,4,2],[5,1,3,4],[-3,-6,4,3],[8,-10,3,2]],
-		"panels":[[-9,-3]],"waves":[[[0,0,2],[0,7,-7]],[[0,-7,-12],[0,3,-10]]]
+		"title":"The Breach", "tool":"Service pistol", "accent":"EFA660",
+		"intro":["The base went dark at midnight. Thousands of creatures now fill its corridors, stores and laboratories.",
+			"They come through teleporters. While one is running, killing them changes nothing.",
+			"ORDERS    /    Find dynamite in the store room. Plant it on the teleporter. Get clear."],
+		"verb":"", "hint":"Aliens keep coming until the teleporter is gone. The dynamite is in the store room beyond it.",
+		"cover":[],
+		# Full-height walls: [center x, center z, width, depth, surface].
+		# Start hall, east corridor, teleporter room, west corridor, store room, then the exit.
+		"walls":[
+			[-4.5,8,15,1,"concrete_wall_006"],[9.5,-1,5,19,"red_brick_03"],[2,2.25,1,10.5,"concrete_wall_006"],
+			[-2.75,-3,10.5,1,"red_brick_03"],[-7.5,0.25,1,6.5,"concrete_wall_006"],
+			[-7,-10.5,10,1,"concrete_wall_006"],[7,-10.5,10,1,"concrete_wall_006"]
+		],
+		"crates":[[-6,14.6],[8.5,15],[-6.2,-1.9],[-3.2,6.9],[-9,-13.6]],
+		"barrels":[[6.2,5.5],[4.6,-9.3],[-11,-4.5],[-6.6,2.6]],
+		"lamps":[[0,12],[4.7,3],[3.5,-6.5],[-9.7,-6.5],[-9.7,3],[-2.8,3],[0,-13]],
+		"outlets":[[-11,1],[-10.5,12]],
+		"teleporter":[-2,-6.7],"kinds":[0,0,1],"dynamite":[0.4,-1.2],
+		"panels":[],"waves":[[[0,9,11],[0,-9.5,-8],[1,-4,4.5]]]
 	},
 	{
 		"title":"The Pump House", "tool":"Pump shotgun", "accent":"54D6D7",

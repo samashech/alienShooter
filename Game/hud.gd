@@ -178,9 +178,12 @@ func draw_play():
 			rect(466,68,348.0*e.hp/e.hp_max,6,BLUE if shield else RED)
 	var target=g.target_pos()
 	var can=g.can_use()
-	var hunting=g.panel_no>=g.panels.size() and not g.enemies.is_empty()
 	var dist=g.player.position.distance_to(target)
-	if not hunting or dist>4.0:
+	var task=g.tele_task()
+	# The dynamite is only marked once the player is close: finding it is the point.
+	var searching=task=="find" and dist>9.0
+	var hunting=task=="" and g.panel_no>=g.panels.size() and not g.enemies.is_empty()
+	if not searching and (not hunting or dist>4.0):
 		diamond(target+Vector3.UP*1.95,RED if hunting else (BLUE if g.gate.visible else YELLOW),"E   USE" if can else "%d m" % roundi(dist))
 	if g.echo.remaining>0:
 		diamond(g.outlets[g.echo.side].position+Vector3.UP*2.5,BLUE,"%.1f s" % g.echo.remaining)

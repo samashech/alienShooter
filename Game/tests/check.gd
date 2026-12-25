@@ -31,8 +31,11 @@ func check_camera_at_walls(sector_index):
 		spots.append([Vector3(12,0,z),PI/2])
 		spots.append([Vector3(-12,0,z),-PI/2])
 	for spot in spots:
+		var start=Vector3(clampf(spot[0].x,-10,10),0,clampf(spot[0].z,-14,14))
+		# Skip places that are inside an inner wall or a crate.
+		if g.obstacles().any(func(v): return absf(start.x-v[0])<v[2]*0.5+0.4 and absf(start.z-v[1])<v[3]*0.5+0.4): continue
 		# Walk outward from the room so that the wall's own collision decides where the player stops.
-		g.player.position=Vector3(clampf(spot[0].x,-10,10),0,clampf(spot[0].z,-14,14))
+		g.player.position=start
 		g.player.move_and_collide(spot[0]-g.player.position)
 		g.yaw=spot[1]
 		for pitch in [-1.02,-0.12,0.5]:
@@ -43,6 +46,56 @@ func check_camera_at_walls(sector_index):
 	g.player.position=g.SPAWN
 	g.yaw=0.0
 	g.pitch=-0.12
+
+# Play the whole teleporter objective: find, plant, survive the blast, unlock the exit.
+func check_teleporter():
+	var base=g.tele_model.base.position
+	var start=g.grid_point(g.SPAWN)
+	for place in [g.dynamite.position,base,g.EXIT]:
+		check(not g.grid.get_id_path(start,g.grid_point(place)).is_empty(),"path to %s" % place)
+	g.player.position=base+Vector3(0,0,1.5)
+	g.use()
+	check(g.tele.state=="active","cannot plant without dynamite")
+	# Aliens arrive on a timer and stop at the limit.
+	g.player.position=g.SPAWN
+	for e in g.enemies: e.b.position=Vector3(-9.5,0,-8)
+	var before=g.enemies.size()
+	for n in range(6):
+		g.immune=100.0
+		g.update_teleporter(9.0)
+	check(g.enemies.size()==before+3,"three aliens at most from the teleporter")
+	for e in g.enemies.duplicate(): g.strike(e,9999)
+	check(g.enemies.is_empty() and not g.gate.visible,"exit stays shut while the teleporter runs")
+	g.immune=0.0
+	g.player.position=g.dynamite.position
+	g.use()
+	check(g.has_dynamite,"dynamite picked up")
+	g.player.position=base+Vector3(0,0,1.5)
+	g.use()
+	check(g.tele.state=="planted","dynamite planted")
+	var near=g.spawn(0,base+Vector3(1.5,0,0))
+	var walled=g.spawn(0,Vector3(-2,0,-1.9))
+	g.player.position=g.SPAWN
+	await physics_frame
+	await physics_frame
+	g.update_teleporter(5.0)
+	check(g.tele.state=="destroyed" and not g.tele_model.live.visible,"teleporter destroyed")
+	check(not g.enemies.has(near),"blast kills a close alien")
+	check(g.enemies.has(walled) and walled.hp==walled.hp_max,"walls stop the blast")
+	check(g.health==100,"distant player is safe")
+	# A shot barrel explodes and hurts a player who stands next to it.
+	var barrel=g.barrels[0]
+	g.player.position=barrel.position+Vector3(-0.8,-barrel.position.y,2.6)
+	await physics_frame
+	await physics_frame
+	g.yaw=0.0
+	g.update_camera(1.0)
+	g.camera.look_at(barrel.position,Vector3.UP)
+	g.cooldown=0.0
+	g.fire()
+	check(g.barrels.size()==3 and g.health<100 and g.state=="play","barrel blast hurts a close player")
+	g.health=100
+	g.player.position=g.SPAWN
 
 func _initialize():
 	call_deferred("run")
@@ -113,6 +166,19 @@ func run():
 	check(g.health<100,"hunter strikes after telegraph")
 	g.start_stage(0)
 	await physics_frame
+	for e in g.enemies: e.b.queue_free()
+	g.enemies.clear()
+	g.tele.state="destroyed"
+	var plug=g.spawn(1,Vector3(5,0,8))
+	plug.stun=99.0
+	var runner=g.spawn(0,Vector3(5,0,4))
+	for i in range(420):
+		g.immune=9.0
+		g.step(1.0/60.0)
+		if i%4==0: await physics_frame
+	check(runner.b.position.distance_to(g.SPAWN)<3.0,"a still alien does not plug the corridor")
+	g.start_stage(0)
+	await physics_frame
 	g.save_path="user://salt_test_%d.cfg" % Time.get_ticks_usec()
 	for i in range(6):
 		if i>0: g.confirm()
@@ -121,6 +187,7 @@ func run():
 		check(g.stage==i and g.state=="play","start sector %d" % i)
 		check_camera_at_walls(i)
 		var start=g.grid_point(g.player.position)
+		if i==0: await check_teleporter()
 		for obj in g.panels+[g.gate]:
 			var loc=obj.position if obj!=g.gate else g.EXIT
 			check(not g.grid.get_id_path(start,g.grid_point(loc)).is_empty(),"connected objective %d" % i)
@@ -139,7 +206,7 @@ func run():
 		check(g.state=="play","cannot leave with active enemies")
 		g.player.position=g.SPAWN
 		for e in g.enemies:
-			for v in g.sector.cover:
+			for v in g.obstacles():
 				var pos=e.b.position
 				check(absf(pos.x-v[0])>=v[2]*0.5+0.4 or absf(pos.z-v[1])>=v[3]*0.5+0.4,"spawn overlaps cover sector %d at %s" % [i,pos])
 		g.step(0.016)

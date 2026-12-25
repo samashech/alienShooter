@@ -36,3 +36,13 @@ First task is Tasks/M01.md. Keep test notes here. No CLI plugin or machine confi
 - **Automated** 712 checks, 0 failures. **Measured** idle at the start, about 1854×1162: sector 1 averaged 273 fps (99th percentile 5.1 ms). Combat not measured.
 - **Known gaps** Animations seen only in still frames. Sector 1 is still one open room. Guns keep their old names and behavior. No blood or corpses. Enemy hit shapes are still simple cylinders. Props in assets/props are not placed yet.
 - **Next** Sector 1 as corridors with a teleporter destroyed by planted dynamite.
+
+## 2026-12-25 • Sector 1 corridors and teleporter
+
+- **Codex** wrote `teleporter.gd` and `tests/teleporter_check.gd` from Tasks/M02.md. Reviewed and accepted unchanged.
+- **Claude** built the corridors, dynamite objective, barrels and blasts, and connected the teleporter. Player decision: the dynamite is found in the level.
+- **Fixed** A Stalker standing still blocked the corridor for aliens behind it. Aliens no longer collide with each other and push apart instead. Regression check added.
+- **Automated** campaign 698 checks and teleporter 52 checks, 0 failures. Crawler, Stalker and Brute each reached four far corners of the maze within 16 s.
+- **Measured** idle at the start, about 1854×1162: sector 1 averaged 243 fps (99th percentile 4.8 ms). Combat not measured.
+- **Pending** human playthrough of sector 1: difficulty (it has no healing), darkness, tight-corridor camera, sound.
+- **Next** blood, bodies, medkits and ammo; the original's weapon set; sectors 2–6 and the story in the same style.

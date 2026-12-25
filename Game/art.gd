@@ -145,10 +145,12 @@ func build(parent,level,info):
 		box(parent,0,0.005,z,25,0.01,0.04,DARK)
 	for x in range(-12,13,4):
 		box(parent,x,0.007,0,0.035,0.01,33,DARK)
+	var corridors=info.has("walls")
 	for side in [-1,1]:
-		box(parent,side*2.4,0.013,0,0.105,0.012,32,hue)
-		for z in range(-15,16,3):
-			box(parent,side*2.68,0.013,z,0.25,0.01,0.93,BONE)
+		if not corridors:
+			box(parent,side*2.4,0.013,0,0.105,0.012,32,hue)
+			for z in range(-15,16,3):
+				box(parent,side*2.68,0.013,z,0.25,0.01,0.93,BONE)
 		solid(parent,Vector3(side*13,3,0),Vector3(1,6,34),DARK,"concrete_wall_006")
 		solid(parent,Vector3(0,3,side*17),Vector3(26,6,1),PLATE,"concrete_wall_006")
 		# Pillars and doors stick out from the walls, so collision starts at their front face.
@@ -173,7 +175,8 @@ func build(parent,level,info):
 		for j in range(10):
 			box(parent,0,0.21+j*0.38,16.08*side,4.10,0.31,0.10,STEEL)
 	# Added structural depth over the walls, with distinctive landmarks.
-	if outside:
+	if corridors: interior(parent,info)
+	elif outside:
 		for k in range(13):
 			var h=3+(k*17+level*3)%9
 			box(parent,-24+4*k,h*0.5,-20-(k%3),3.5,h,3.8,"795F56")
@@ -205,7 +208,7 @@ func build(parent,level,info):
 		for i in [-1,1]:
 			box(parent,i*1.45,6.4,-6,0.13,3.0,0.13,INK)
 		box(parent,0,4.91,-6,3.8,0.38,0.65,GOLD)
-	sign_text(parent,"0%d   /   %s" % [level+1,info.title.to_upper()],Vector3(0,5.3,-16.05),0.72,"F4E1B6")
+	if not corridors: sign_text(parent,"0%d   /   %s" % [level+1,info.title.to_upper()],Vector3(0,5.3,-16.05),0.72,"F4E1B6")
 	for v in info.cover:
 		var w=v[2]
 		var d=v[3]
@@ -225,11 +228,11 @@ func build(parent,level,info):
 	sign_text(gate,"EXIT",Vector3(0,2.1,0.06),0.57,ICE)
 	return gate
 
-# Sector 1 after dark: weak moonlight, drifting haze and a few working lamps.
+# Sector 1 after dark: weak ambient light and drifting haze.
 func night(parent,env,sun):
 	env.background_color=Color("0D1420")
 	env.ambient_light_color=Color("6E87A8")
-	env.ambient_light_energy=0.42
+	env.ambient_light_energy=0.9
 	env.fog_light_color=Color("131C2A")
 	env.fog_density=0.012
 	env.volumetric_fog_enabled=true
@@ -246,22 +249,123 @@ func night(parent,env,sun):
 	sun.light_color=Color("8FA9D6")
 	sun.light_energy=0.16
 	sun.light_volumetric_fog_energy=0.4
-	for at in [Vector3(-10.4,3.7,-4),Vector3(10.4,3.7,4),Vector3(-10.4,3.7,12),Vector3(10.4,3.7,-12)]:
+
+const CEILING=4.1
+
+func prop(parent,file,at,scale_by=1.0):
+	var scene=load("res://assets/props/%s/%s.gltf" % [file,file]).instantiate()
+	parent.add_child(scene)
+	scene.position=at
+	scene.scale=Vector3.ONE*scale_by
+	return scene
+
+# Walls, ceiling, clutter and lamps for a sector made of corridors.
+func interior(parent,info):
+	solid(parent,Vector3(0,CEILING+0.2,0),Vector3(26,0.4,34),DARK,"concrete_wall_006")
+	for w in info.walls:
+		solid(parent,Vector3(w[0],CEILING/2,w[1]),Vector3(w[2],CEILING,w[3]),STEEL,w[4])
+		box(parent,w[0],0.09,w[1],w[2]+0.06,0.18,w[3]+0.06,INK)
+	for c in info.crates:
+		blocker(parent,Vector3(c[0],0.6,c[1]),Vector3(1.3,1.2,0.8))
+		for layer in range(3):
+			# The file holds an open and a closed crate side by side. Keep the closed one.
+			var crate=prop(parent,"old_military_crate",Vector3(c[0]+0.75,layer*0.4,c[1]),1.5)
+			for piece in crate.find_children("*_b","MeshInstance3D",true,false): piece.hide()
+	for i in range(info.lamps.size()):
+		var at=info.lamps[i]
+		prop(parent,"hanging_industrial_lamp",Vector3(at[0],CEILING,at[1]))
 		var lamp=SpotLight3D.new()
 		parent.add_child(lamp)
-		lamp.position=at
+		lamp.position=Vector3(at[0],CEILING-1.4,at[1])
 		lamp.rotation_degrees.x=-90
-		lamp.light_color=Color("FFB468")
-		lamp.light_energy=16.0
-		lamp.spot_range=8.0
-		lamp.spot_angle=52.0
+		lamp.light_color=Color("FFC98A")
+		lamp.light_energy=10.0
+		lamp.spot_range=6.0
+		lamp.spot_angle=66.0
 		lamp.shadow_enabled=true
-		if at.z==-4: flicker(lamp)
+		if i%3==1: flicker(lamp)
+	sign_text(parent,"<   STORES",Vector3(-6,2.5,-9.97),0.4,RED)
 
-# A failing lamp by the breaker: two quick drops, then steady for a while.
+func barrel(parent,at):
+	var body=blocker(parent,at+Vector3.UP*0.44,Vector3(0.56,0.88,0.56))
+	body.set_meta("barrel",true)
+	prop(body,"Barrel_01",Vector3.DOWN*0.44)
+	return body
+
+func glow_light(parent,at,color,energy,reach):
+	var light=OmniLight3D.new()
+	parent.add_child(light)
+	light.position=at
+	light.light_color=Color(color)
+	light.light_energy=energy
+	light.omni_range=reach
+	return light
+
+# A see-through, self-lit shape for energy and fire.
+func energy(parent,at,size,color,kind,alpha):
+	var mesh=part(parent,at,size,color,kind,true)
+	var mat=StandardMaterial3D.new()
+	mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode=BaseMaterial3D.BLEND_MODE_ADD
+	mat.albedo_color=Color(Color(color),alpha)
+	mesh.material_override=mat
+	return mesh
+
+# The metal base stays after the blast. Everything under "live" disappears.
+func teleporter(parent,at):
+	var base=point(parent,at)
+	part(base,Vector3(0,0.06,0),Vector3(2.6,0.12,2.6),INK,"rod")
+	part(base,Vector3(0,0.13,0),Vector3(2.7,1.6,2.7),STEEL,"ring")
+	for i in range(6):
+		var arm=point(base)
+		arm.rotation.y=i*PI/3
+		box(arm,0,0.16,1.15,0.24,0.32,0.34,STEEL)
+	var live=point(base)
+	energy(live,Vector3(0,1.5,0),Vector3(1.7,2.8,1.7),"3CFF5A","rod",0.16)
+	energy(live,Vector3(0,1.6,0),Vector3(0.9,3.0,0.9),"9CFFB0","rod",0.22)
+	part(live,Vector3(0,0.15,0),Vector3(2.1,1,2.1),"5CFF78","ring",true)
+	glow_light(live,Vector3(0,1.4,0),"4CFF6A",5.0,7.0)
+	return {"base":base,"live":live}
+
+func dynamite(parent,at):
+	var bundle=point(parent,at)
+	for x in [-0.09,0.0,0.09]:
+		part(bundle,Vector3(x,0.2 if x==0.0 else 0.1,0),Vector3(0.09,0.42,0.09),"D8261C","rod").rotation.x=PI/2
+	box(bundle,0,0.13,0,0.32,0.2,0.05,INK)
+	glow_light(bundle,Vector3(0,0.7,0),"FF5040",1.6,2.5)
+	return bundle
+
+func explosion(parent,at):
+	var root=point(parent,at+Vector3.UP*0.8)
+	var light=glow_light(root,Vector3.ZERO,"FFA040",26.0,13.0)
+	var ball=energy(root,Vector3.ZERO,Vector3.ONE,"FF9030","round",0.9)
+	var sparks=CPUParticles3D.new()
+	root.add_child(sparks)
+	sparks.mesh=meshes["box"]
+	sparks.material_override=material("FFC060",true)
+	sparks.amount=60
+	sparks.lifetime=0.9
+	sparks.one_shot=true
+	sparks.explosiveness=1.0
+	sparks.spread=180.0
+	sparks.initial_velocity_min=4.0
+	sparks.initial_velocity_max=12.0
+	sparks.scale_amount_min=0.03
+	sparks.scale_amount_max=0.1
+	sparks.emitting=true
+	part(parent,Vector3(at.x,0.012,at.z),Vector3(4.2,0.01,4.2),"0A0A0A","rod")
+	var tween=root.create_tween().set_parallel()
+	tween.tween_property(ball,"scale",Vector3.ONE*5.5,0.35).set_ease(Tween.EASE_OUT)
+	tween.tween_property(ball.material_override,"albedo_color:a",0.0,0.4)
+	tween.tween_property(light,"light_energy",0.0,0.7)
+	tween.chain().tween_interval(0.6)
+	tween.chain().tween_callback(root.queue_free)
+
+# A failing lamp: two quick drops, then steady for a while.
 func flicker(lamp):
 	var tween=lamp.create_tween().set_loops()
-	for step in [[1.0,0.07],[16.0,0.09],[2.5,0.12],[16.0,2.6]]:
+	for step in [[0.7,0.07],[10.0,0.09],[1.4,0.12],[10.0,2.6]]:
 		tween.tween_property(lamp,"light_energy",step[0],0.03)
 		tween.tween_interval(step[1])
 

@@ -61,6 +61,7 @@ Run the checks from this directory with
 
 ```sh
 godot --headless --path Game --script res://tests/check.gd
+godot --headless --path Game --script res://tests/teleporter_check.gd
 ```
 
 The checks use a separate temporary save. They simulate progression, teleport to panels and inject some combat events. A complete manual playthrough is still needed for pacing, aiming, visuals and audio. The package contains source only. For a standalone executable, install matching Godot export templates and use Project → Export → Linux.
