@@ -1,17 +1,18 @@
 extends RefCounted
 
-# Coordinates on the floor are (x,z). Each relay adds a finite encounter.
-# Cover is [center x, center z, width, depth]. The north door is at (0,-16).
+# Coordinates on the floor are (x,z). The north door is at (0,-16).
+# mood holds the colors of the fog, the fill light and the lamps. Signs are [text, x, z, turn in degrees].
 const SECTORS = [
 	{
 		"title":"The Breach", "tool":"Service pistol", "accent":"EFA660",
 		"intro":["The base went dark at midnight. Thousands of creatures now fill its corridors, stores and laboratories.",
 			"They come through teleporters. While one is running, killing them changes nothing.",
-			"ORDERS    /    Find dynamite in the store room. Plant it on the teleporter. Get clear."],
+			"Find dynamite in the store room. Plant it on the teleporter. Get clear."],
 		"verb":"", "hint":"Aliens keep coming until the teleporter is gone. The dynamite is in the store room beyond it.",
-		"cover":[],
 		# Full-height walls: [center x, center z, width, depth, surface].
 		# Start hall, east corridor, teleporter room, west corridor, store room, then the exit.
+		"beds":[["drone",-13],["room",-12]],"mood":{"air":"131C2A","ambient":"6E87A8","lamp":"FFC98A"},"floor":"concrete_floor_worn_001",
+		"signs":[["<   STORES",-6,-9.96,0]],
 		"walls":[
 			[-4.5,8,15,1,"concrete_wall_006"],[9.5,-1,5,19,"red_brick_03"],[2,2.25,1,10.5,"concrete_wall_006"],
 			[-2.75,-3,10.5,1,"red_brick_03"],[-7.5,0.25,1,6.5,"concrete_wall_006"],
@@ -21,65 +22,159 @@ const SECTORS = [
 		"barrels":[[6.2,5.5],[4.6,-9.3],[-11,-4.5],[-6.6,2.6]],
 		"lamps":[[0,12],[4.7,3],[3.5,-6.5],[-9.7,-6.5],[-9.7,3],[-2.8,3],[0,-13]],
 		"outlets":[[-11,1],[-10.5,12]],
-		"teleporter":[-2,-6.7],"kinds":[0,0,1],"dynamite":[0.4,-1.2],
+		"teleporter":[-2,-6.7],"kinds":[0,0,1],"dynamite":[0.4,-1.2],"medkits":[[5.9,-1.5],[-10.8,6.6],[-6.4,-0.6]],
+		# Guns are [number in GUNS, x, z].
+		"guns":[[1,3.3,4],[4,5.8,-8.7],[3,-10.6,-1],[2,-5.2,1.2]],"ammo":[[-8,10.5],[1,-9.4],[-10.9,3.8],[-1,6.7]],
 		"panels":[],"waves":[[[0,9,11],[0,-9.5,-8],[1,-4,4.5]]]
 	},
 	{
-		"title":"The Pump House", "tool":"Pump shotgun", "accent":"54D6D7",
-		"intro":["The lift sinks into a wall of blue machinery. A hand draws the number 12 in the steam on the refuge glass.",
-			"The emergency recording is leading people into the flooded intake. Two pumps stand between Nila and the refuge.",
-			"IMRAN    /    Send a knock down the pipe. When they turn, move."],
-		"verb":"Drain the pump line", "hint":"G sends a knock to the blue outlet. The shotgun hits hardest up close.",
-		"cover":[[-5,4,3,7],[5,4,3,7],[0,-3,4,2],[-7,-9,3,3],[7,-9,3,3]],
-		"panels":[[9,1],[-9,-5]],"waves":[[[0,0,3],[1,-9,-3]],[[0,5,-12],[0,1,-8],[1,-8,11]],[[1,8,-6],[0,0,-12]]]
+		"title":"Pump Station",
+		"tool":"Full kit",
+		"accent":"54D6D7",
+		"intro":["The pumps stopped at dawn. The water has drained away. Rust flakes off the pipes.","The last guard drowned at his post. His rifle is still dry.","Follow the pipe bends. Take the dynamite from the intake and blow the teleporter."],
+		"verb":"",
+		"hint":"Follow the pipe bends. Take the dynamite from the intake and blow the teleporter.",
+		"beds":[["pump",-14],["room",-13]],"mood":{"air":"081B22","ambient":"457C82","lamp":"91FFED"},
+		"floor":"metal_grate_rusty",
+		"walls":[[3,8,18,1,"rusty_metal_02"],
+			[-3,0,18,1,"rusty_metal_02"],
+			[3,-8,18,1,"rusty_metal_02"]],
+		"signs":[["< INTAKE",0,8.54,0],["INTAKE >",-5,0.54,0],["< CHARGES",5,-7.46,0]],
+		"crates":[[-10,15],[4,1],[-4,-7],[10,-15]],
+		"barrels":[[4,7],[-4,-1],[5,-9]],
+		"lamps":[[0,12],[-9,7],[0,4],[9,0],[0,-4],[-9,-8],[5,-12]],
+		"outlets":[[-11,4],[11,-5]],
+		"medkits":[[10,6],[-10,-3],[8,-14]],
+		"ammo":[[-7,13],[-3,2],[7,-6],[-5,-14]],
+		"panels":[],
+		"waves":[[[0,-9,6],[1,8,-3],[6,-7,-12]]],
+		"teleporter":[-3,4],
+		"dynamite":[6,-12],
+		"kinds":[0,6,0]
 	},
 	{
-		"title":"Freight Court", "tool":"Rivet gun", "accent":"F3834F",
-		"intro":["A shipping manifest flaps under the loading crane. Its cargo was a meteorite, brought here still singing.",
-			"A huge animal has grown around the crane chains. Pull the hoist to free the freight elevator.",
-			"NILA    /    It's wearing half the station. Let's see what it makes of the other half."],
-		"verb":"Release the hoist", "hint":"The Gantry swings when the red ring appears. An echo stuns it. Fire rivets into its shell.",
-		"cover":[[-7,7,5,3],[6,6,3,5],[-5,-5,3,4],[6,-8,4,2]],
-		"panels":[[9,-2]],"waves":[[[2,0,0],[0,-9,-4],[0,8,-12]],[[4,0,-11],[0,-9,1]]]
+		"title":"Warehouse",
+		"tool":"Full kit",
+		"accent":"FFA34B",
+		"intro":["The army shipped the machines here in steel crates. The seals broke from inside.","Something big is loose in the loading bay. It tore the doors off.","Get the charges from the north bay. Blow the teleporter. Kill the beast."],
+		"verb":"",
+		"hint":"Get the charges from the north bay. Blow the teleporter. Kill the beast.",
+		"beds":[["vent",-13],["room",-12]],"mood":{"air":"211509","ambient":"916340","lamp":"FFD187"},
+		"floor":"concrete_floor_worn_001",
+		"walls":[[-5,4,2,11,"corrugated_iron_02"],
+			[5,4,2,11,"corrugated_iron_02"],
+			[0,7,8,1,"corrugated_iron_02"]],
+		"signs":[["BAY >",0,7.54,0],["CHARGES",-5,-2.04,180],["BAY",6.04,5,90]],
+		"crates":[[-10,15],[10,15],[-10,-15],[10,-15]],
+		"barrels":[[-11,1],[11,-5],[-8,-15]],
+		"lamps":[[0,12],[-9,5],[9,5],[0,2],[-6,-6],[6,-6],[0,-12]],
+		"outlets":[[-11,-6],[11,3]],
+		"medkits":[[-10,8],[10,-10],[-5,-14]],
+		"ammo":[[6,13],[-9,-3],[2,4],[8,-13]],
+		"panels":[],
+		"waves":[[[4,1,-10],[6,-9,3],[2,9,-2]]],
+		"teleporter":[9,4],
+		"dynamite":[-8,-11],
+		"kinds":[0,6,1]
 	},
 	{
-		"title":"The Quiet Wing", "tool":"Heat lance", "accent":"BFC8ED",
-		"intro":["Behind thick glass, a fan of hollow ribs repeats Nila's first call. Next door, a woman waves both hands.",
-			"SEN    /    I wired the colony to our survey horns. It learned every warning we ever sent.",
-			"Dr Sen stays to cut the power. Nila must silence the three recording chambers."],
-		"verb":"Silence the chamber", "hint":"Move out of the coral warning rings. Heat cuts through armor at close range.",
-		"cover":[[0,6,8,2],[-6,0,2,5],[6,0,2,5],[0,-7,8,2]],
-		"panels":[[-9,4],[9,-4],[-8,-12]],"waves":[[[3,0,0],[0,8,8]],[[1,8,3],[0,1,-4]],[[3,-9,-7],[2,-1,1]],[[0,7,-11],[0,2,-12]]]
+		"title":"Laboratory",
+		"tool":"Full kit",
+		"accent":"BCDFFF",
+		"intro":["The staff locked each other in the test rooms. Claw marks cut through the white tiles.","One teleporter still runs. Two generators feed the lower floors.","Find the charges in cold storage. Destroy the teleporter. Cut both generators."],
+		"verb":"Cut the generator",
+		"hint":"Find the charges in cold storage. Destroy the teleporter. Cut both generators.",
+		"beds":[["vent",-15],["drone",-15]],"mood":{"air":"101524","ambient":"626E99","lamp":"DDEFFF"},
+		"floor":"dirty_tiles",
+		"walls":[[0,9,12,1,"long_white_tiles"],
+			[-6,7,1,3,"long_white_tiles"],
+			[6,7,1,3,"long_white_tiles"],
+			[-9,0,6,1,"long_white_tiles"],
+			[9,0,6,1,"long_white_tiles"],
+			[0,0,3,1,"long_white_tiles"],
+			[-4,-7,1,5,"long_white_tiles"],
+			[4,-7,1,5,"long_white_tiles"],
+			[-8.25,-9,7.5,1,"long_white_tiles"],
+			[8.25,-9,7.5,1,"long_white_tiles"]],
+		"signs":[["< LAB",0,9.54,0],["COLD STORE",-9,0.54,0],["< GEN 1",0,-0.54,180],["GEN 2",-4.54,-7,-90]],
+		"crates":[[-10,15],[10,15],[-11,-8],[11,-8]],
+		"barrels":[[-11,1],[11,1],[11,-15]],
+		"lamps":[[0,12],[-9,5],[0,5],[9,5],[-8,-4],[8,-4],[0,-7],[0,-13]],
+		"outlets":[[-11,7],[11,-3]],
+		"medkits":[[9,3],[-10,-6],[5,-14]],
+		"ammo":[[-8,13],[4,7],[-2,-6],[10,-12]],
+		"panels":[[9,-6],[-8,6]],
+		"waves":[[[7,-9,4],[7,3,3],[3,0,-8]],[[2,0,-12],[6,-9,-5]],[[7,9,6],[6,-3,-3],[7,-9,3]]],
+		"teleporter":[-3,5],
+		"dynamite":[-9,-13],
+		"kinds":[7,7,6]
 	},
 	{
-		"title":"Twelve Seats", "tool":"Full kit", "accent":"F6C56C",
-		"intro":["The refuge opens. Eleven exhausted surveyors and Imran climb toward a tram with exactly twelve seats.",
-			"Three breakers feed the tram doors. Four people can board at each stop.",
-			"IMRAN    /    I will count them. You keep the line open."],
-		"verb":"Power the tram doors", "hint":"Use the shutters for cover. Each live breaker restores 25 health.",
-		"cover":[[-5,7,3,4],[6,4,5,2],[-6,-2,4,3],[1,-5,2,5],[8,-10,4,3]],
-		"panels":[[9,8],[-9,1],[5,-10]],"waves":[[[0,0,4],[1,7,-2]],[[0,-9,-4],[1,0,-11],[0,2,1]],[[2,6,-5],[0,6,10],[3,-4,-10]],[[1,-8,-11],[0,-8,5],[2,0,1]]]
+		"title":"Barracks",
+		"tool":"Full kit",
+		"accent":"C6DA73",
+		"intro":["The night shift died in their bunks. The rest made a stand in the hall.","Three field generators still draw fuel from the depot. Cables run down through the floor.","Cut all three generators. Watch the long halls for crossfire."],
+		"verb":"Cut the generator",
+		"hint":"Cut all three generators. Watch the long halls for crossfire.",
+		"beds":[["drone",-12],["room",-10]],"mood":{"air":"131D0B","ambient":"657849","lamp":"E4FFAD"},
+		"floor":"dirty_tiles",
+		"walls":[[-3,4,1,13,"worn_plaster_wall"],
+			[3,-4,1,13,"worn_plaster_wall"],
+			[0,8,5,1,"worn_plaster_wall"],
+			[-5,-3,4,1,"worn_plaster_wall"],
+			[7.5,3,9,1,"worn_plaster_wall"],
+			[-10,5,4,1,"worn_plaster_wall"],
+			[10,-5,4,1,"worn_plaster_wall"]],
+		"signs":[["GEN 1 >",0,8.54,0],["< GEN 2",7,3.54,0],["< GEN 3",-5,-3.54,180]],
+		"crates":[[-10,15],[10,15],[-10,-15],[10,-15]],
+		"barrels":[[-11,4],[11,-4],[-5,-4],[11,4]],
+		"lamps":[[0,13],[8,8],[-8,9],[-8,1],[0,0],[8,-1],[-8,-9],[7,-11]],
+		"outlets":[[-11,8],[11,-8]],
+		"medkits":[[-9,12],[9,-2],[-8,-13]],
+		"ammo":[[5,14],[-9,-1],[0,5],[9,-13]],
+		"panels":[[9,7],[-9,-7],[9,-10]],
+		"waves":[[[6,-8,9],[7,7,5],[2,0,-5]],[[0,0,2],[2,-7,-9]],[[8,7,-12],[6,-7,1]],[[6,0,-11],[1,8,1],[8,-8,-6]]]
 	},
 	{
-		"title":"Last Transmission", "tool":"Full kit", "accent":"ED725E",
-		"intro":["IMRAN    /    Twelve aboard. Nila, the all-clear is playing at the surface. We never sent it.",
-			"Deep beneath the tram a colony has grown into the horn array. Each of its three live feeds protects the Choir Well.",
-			"SEN    /    Cut all three. I'll disconnect the outside line when it falls."],
-		"verb":"Cut the amplifier feed", "hint":"The Choir Well is shielded until all three feeds are cut. Dodge its rings.",
-		"cover":[[-6,6,3,3],[6,6,3,3],[-6,-5,3,3],[6,-5,3,3],[0,1,4,2]],
-		"panels":[[-9,0],[9,0],[0,-6]],"waves":[[[5,0,-12],[0,0,5]],[[1,8,-9],[0,7,2]],[[2,-9,-10],[0,-6,11]],[[0,-8,0],[0,8,0]]]
+		"title":"The Nest",
+		"tool":"Full kit",
+		"accent":"FF796B",
+		"intro":["The cables end in a nest under the base. The thing in the middle has grown around them.","Three generators keep its shield up. Each switch is in plain sight of the beast.","Cut the three feeds. Dodge the rings. Kill it."],
+		"verb":"Cut the generator",
+		"hint":"Cut the three feeds. Dodge the rings. Kill it.",
+		"beds":[["portal",-15],["drone",-10],["room",-9]],"mood":{"air":"250A12","ambient":"883E54","lamp":"FF9680"},
+		"floor":"metal_plate",
+		"walls":[[0,8,8,1,"metal_plate"],
+			[-6.5,-1,1,10,"metal_plate"],
+			[6.5,-1,1,10,"metal_plate"]],
+		"signs":[["< FEED 1",0,8.54,0],["FEED 2",5.96,1,-90],["FEED 3",-5.96,-4,90]],
+		"crates":[[-10,15],[10,15],[-10,-15],[10,-15]],
+		"barrels":[[-11,-2],[11,2],[7,-15]],
+		"lamps":[[0,12],[-5,6],[5,6],[-9,-2],[9,-2],[0,-3],[-5,-11],[5,-11]],
+		"outlets":[[-11,6],[11,-7]],
+		"medkits":[[-9,1],[9,-5],[0,-12]],
+		"ammo":[[-7,13],[7,13],[-9,-10],[9,-11]],
+		"panels":[[-4,5],[4,1],[-4,-7]],
+		"waves":[[[5,0,-2],[6,9,4],[1,-9,-6]],[[8,8,-8],[6,8,8]],[[8,-8,-11],[6,-9,8]],[[6,-5,11],[6,5,11],[9,7,-10]]]
 	}
 ]
-const EPILOGUE = ["Khar-7 falls silent. Above ground, twelve people step off the tram. Sen climbs out of the service hatch.",
-	"Nila keys the radio. Two clicks. Four seconds pass. The drain gives nothing back.",
-	"“You can let go now,” Imran says. She looks down. Her thumb is still on the switch."]
+const EPILOGUE = ["The nest goes still. All six sectors are clear.",
+	"At sunrise one soldier walks out of the base.",
+	"The duty clerk opens the casualty book. He runs out of pages."]
 const GUNS = [
-	# name, capacity, delay, damage, effective range, reload
-	["PISTOL",12,0.24,26,50.0,1.05], ["SHOTGUN",5,0.80,104,20.0,1.55],
-	["RIVET GUN",6,0.62,64,50.0,1.35], ["HEAT LANCE",30,0.084,15,9.0,1.7]
+	# name, magazine, delay, damage, effective range, reload, spare rounds (-1 is unlimited), rounds per ammo box
+	["PISTOL",12,0.24,26,50.0,1.05,-1,0],
+	["MACHINE GUN",40,0.085,17,45.0,1.6,80,40],
+	["FLAMETHROWER",60,0.06,5,7.0,2.0,60,40],
+	["ROCKET LAUNCHER",1,0.5,150,50.0,1.9,5,2],
+	["BLASTER",10,0.42,95,55.0,1.5,20,10]
 ]
-# name, health, movement, damage, scale
+# name, health, movement, damage, scale, voice (the prefix of its sounds)
 const SPECIES = [
-	["Crawler",54,3.1,10,0.85],["Stalker",90,1.85,14,1.05],["Brute",175,1.5,21,1.26],
-	["Howler",76,0.0,13,1.0],["The Gantry",790,2.35,23,1.68],["Choir Well",1260,0.0,23,2.08]
+	["Crawler",54,3.1,10,0.85,""],["Stalker",90,1.85,14,1.05,""],["Brute",175,1.5,21,1.26,"big_"],
+	["Howler",76,0.0,13,1.0,""],["Behemoth",790,2.35,23,1.68,"big_"],["The Brood",1260,0.0,23,2.08,"big_"],
+	["Flayed",62,4.0,11,1.0,"zombie_"],["Infected",110,1.25,16,1.0,"zombie_"],
+	["Hulk",420,2.5,26,1.55,"big_"],["Colossus",1000,1.7,34,1.7,"big_"]
 ]
+# These have a health bar and call for help at half health.
+const BOSSES=[4,5]

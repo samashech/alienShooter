@@ -50,6 +50,7 @@ func plant() -> bool:
 	fuse = FUSE
 	return true
 
-func blast_damage(distance: float) -> int:
+# Shared by every explosion in the game.
+static func blast_damage(distance: float) -> int:
 	var fraction := clampf(1.0 - distance / BLAST_RADIUS, 0.0, 1.0)
 	return roundi(BLAST_DAMAGE * fraction)

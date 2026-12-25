@@ -22,7 +22,7 @@ To edit, run `godot --editor --path Game` or import Game/project.godot. Press F5
 
 ## First minute
 
-Press Enter to open the briefing and Enter again to deploy. Aim at the closest creature. After firing, watch the blue diamond count down. The pipe repeats your shot, drawing distant creatures away. Follow the amber diamond and press E at the breaker. Clear every remaining contact, then press E in front of the blue north door. Each new sector unlocks the next checkpoint.
+Press Start, then Go in. Walk over guns, ammo and medkits to take them. In sectors 1 to 4, find the dynamite, plant it on the teleporter with E, and run. Sectors 4 to 6 have generators to cut with E. Clear every remaining contact, then press E in front of the blue north door. A knock on G lures distant creatures to a blue pipe. Each new sector unlocks the next checkpoint.
 
 | Input | Action |
 | --- | --- |
@@ -30,15 +30,13 @@ Press Enter to open the briefing and Enter again to deploy. Aim at the closest c
 | Left / right mouse | Fire / aim |
 | Q, Shift, Space | Swap shoulder, sprint, evade |
 | E, G | Operate marked equipment or exit, send a knock |
-| R, 1–4 or mouse wheel | Reload, switch unlocked weapons |
-| Esc | Pause or return. From the title, quit. |
-| Left / right in pause | Adjust sensitivity |
-| R / M in pause | Retry sector / title |
-| A / D on title | Select an unlocked sector |
-| N on title | Begin at sector one, keeping replay access |
+| R, 1–5 or mouse wheel | Reload, switch weapons you have found |
+| Esc | Pause, resume, or go back a page |
+| Left / right on the Controls page | Change mouse speed |
+| Mouse or arrow keys in menus | Point at a button; click or Enter to press it |
 | F11 | Fullscreen toggle |
 
-Red ground rings signal incoming attacks. Step outside them. Blue rings are echoes. The shotgun works best close up. The heat lance reaches only nine metres. Use the pistol or rivet gun at longer range. Reserve ammunition is unlimited. Activated breakers restore up to 25 health. Highest unlocked sector and mouse sensitivity are saved under Godot's user data directory. Mid-fight positions are temporary.
+Stalkers spit acid at the red ring on the ground: step outside it, or kill the Stalker first. A red arc on screen points at whatever hurt you. Blue rings are echoes. The flamethrower reaches seven metres. Rockets and barrels hurt you too. Blaster bolts pass through aliens. Only pistol ammunition is unlimited. Each generator you cut restores up to 25 health. Highest unlocked sector and mouse sensitivity are saved under Godot's user data directory. Mid-fight positions are temporary.
 
 ## Continue development
 
